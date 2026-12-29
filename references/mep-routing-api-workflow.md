@@ -1,17 +1,12 @@
-# Revit API / MCP пайплайн моделирования сетей ИОС
+# Revit API пайплайн моделирования сетей ИОС
 
 ## 0. API-First: чтение самого Revit API перед выполнением действий
 
-Вместо того чтобы угадывать имена методов, перегрузки, свойства `context` или отличия между версиями Revit (2023 / 2024 / 2025 / 2026), **проверяй сам API напрямую** перед написанием кода:
+Вместо того чтобы угадывать имена методов, перегрузки или отличия между версиями Revit (2021 / 2023 / 2024 / 2025 / 2026), **проверяй сам API напрямую** перед написанием кода:
 
-1. **Через MCP-инструмент `revit_api_lookup`** (предпочтительно при подключённом Revit):
-   - Поиск класса/метода в живых сборках `RevitAPI.dll` / `RevitAPIUI.dll` текущей версии Revit (например, `{"query":"NewTakeoffFitting","processId":<PID>}`, `{"query":"RoutingPreferenceManager"}`, `{"query":"PlumbingUtils"}`).
-2. **Через .NET-рефлексию внутри `execute_csharp` (`DryRun`)** — мгновенная инспекция любого типа и самого `context`:
+1. **Через живую справку по загруженной `RevitAPI.dll`** (например, `sep api "NewTakeoffFitting"` или аналогичную инспекцию загруженных сборок текущей версии Revit).
+2. **Через .NET-рефлексию внутри C#-скрипта (`DryRun`)** — мгновенная инспекция любого типа Revit API текущей версии:
    ```csharp
-   // Проверка всех свойств и методов context (RevitScriptContext)
-   var ctxType = ((object)context).GetType();
-   var props = ctxType.GetProperties().Select(p => p.PropertyType.Name + " " + p.Name);
-
    // Проверка точных перегрузок любого класса Revit API текущей версии
    var t = typeof(Autodesk.Revit.DB.Mechanical.MechanicalUtils);
    var sigs = t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
@@ -26,16 +21,15 @@
 
 ---
 
-## 1. Особенности выполнения C# через RevitMCP (`execute_csharp`)
+## 1. Особенности выполнения C#-скриптов в Revit (Roslyn)
 
 - Тело скрипта оборачивается в метод, возвращающий `object`:
-  - **не пиши** директивы `using ...;` сверху (используй полные имена пространств имён при необходимости, например `Autodesk.Revit.DB.Mechanical.Duct`, `System.Collections.Generic.List<T>`);
+  - **не пиши** директивы `using ...;` сверху (базовые пространства имён уже подключены, для редких типов используй полные имена, например `Autodesk.Revit.DB.Mechanical.Duct`, `System.Collections.Generic.List<T>`);
   - всегда завершай скрипт `return ...;` (не голый `return;`).
 - Контекст документа:
-  - `Document doc = context.Doc;` (не `context.Document`);
-  - UI-документ для зума/выделения: `var uidoc = new Autodesk.Revit.UI.UIDocument(doc);`;
-  - не применяй LINQ-лямбды к `dynamic` (`context`), сначала приводи к конкретному типу;
-  - при нескольких запущенных Revit всегда явно передавай `processId` целевого окна.
+  - текущий документ: `Document doc = Doc;` (приложение — `App`, UI-документ — `UiDoc` или `new Autodesk.Revit.UI.UIDocument(doc)`);
+  - не применяй LINQ-лямбды к `dynamic`, сначала приводи к конкретному типу;
+  - при нескольких запущенных копиях Revit всегда явно указывай `PID` целевого процесса.
 - В скриптах PowerShell 5.1 (если нужно запускать внешний `.ps1`) передавай сложный код через файл `-File`, чтобы внешняя оболочка не «съела» `$переменные`, а в `Add-Type` пиши на C# 5 (`string.Format`, без `$""` и кортежей `(a, b)`).
 
 ---
@@ -145,7 +139,7 @@
 - Если `Pipe.Create` или `RBS_PIPE_DIAMETER_PARAM.Set(dn)` молча меняет `DN32` на `DN50`, причина почти всегда в двух местах:
   1. В целевом `PipeSegment` (например, ГОСТ 10704-91) отсутствуют `MEPSize` для малых диаметров (`DN15, DN20, DN25, DN32 (Ø33.7×2.8), DN40`) — добавь их через `segment.AddSize(new MEPSize(nom, id, od, true, true))`.
   2. В `RoutingPreferenceManager` на отводах/врезках/заглушках/переходах стоят узкие диапазоны размеров — замени критерий на `PrimarySizeCriterion.All()`.
-- **Никогда не сканируй сетевые диски (`P:\`, `\\server\...`) внутри `execute_csharp`:** UI-поток Revit зависнет до таймаута MCP. Выполняй поиск `.rfa` внешним PowerShell (`run_command`), передавая в C# уже конкретные пути.
+- **Никогда не сканируй сетевые диски (`P:\`, `\\server\...`) внутри C#-скрипта в потоке Revit:** UI-поток Revit зависнет до таймаута. Выполняй поиск `.rfa` внешним PowerShell (`run_command`), передавая в C# уже конкретные пути.
 
 ### 8.2. Реальный 3D-аудит коллизий (`Solid` vs `Solid`) и лучевой промер фасадных стен
 - Проверка только по `BoundingBox` даёт много ложных срабатываний. Всегда делай двухступенчатый аудит:
