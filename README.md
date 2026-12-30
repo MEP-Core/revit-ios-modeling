@@ -58,8 +58,9 @@
 | Файл | Назначение |
 |---|---|
 | [`SKILL.md`](./SKILL.md) | 8-шаговый рабочий процесс, ключевые правила (`API-First`, `DryRun`, контроль `TransactionStatus`) и чек-лист перед сдачей |
-| [`VERSION`](./VERSION) | Текущая версия скилла (`1.0.1`) для автоматической проверки обновлений |
+| [`VERSION`](./VERSION) | Текущая версия скилла (`1.1.0`) для автоматической проверки обновлений |
 | [`references/dwg-dxf-extraction.md`](./references/dwg-dxf-extraction.md) | Конвертация DWG → ASCII DXF через `accoreconsole.exe` без импорта в RVT, извлечение планов/разрезов и точная 1:1 привязка координат |
 | [`references/mep-routing-api-workflow.md`](./references/mep-routing-api-workflow.md) | Revit API пайплайн: `DryRun`-зонд библиотеки RFA, `MeasureConnectors`, `RoutingPreferenceManager`, `PipeSegment`, сборка трасс, 3D-коллизии (`Solid`), лучевой промер криволинейных (`Arc`) фасадных стен и простенков |
 | [`references/cable-trays-conduits-batch.md`](./references/cable-trays-conduits-batch.md) | Кабельные лотки (`CableTray`) и трубы (`Conduit`): `Conduit` vs `ConduitRun`, аудит потолков по этажам АР, таблица диаметров ПВХ и безопасная запись по связным компонентам (`TransactionGroup`), массовое `ADSK_Наименование`, `AppDomain`-очереди |
 | [`references/documentation-sheets-specs.md`](./references/documentation-sheets-specs.md) | Оформление проекта: штамп Форма 3, листы, 3D-аксонометрия (`CropBox` от `SectionBox`), УГО элементами узлов, легенды, спецификации `ADSK`, простановка размеров на чистом Revit API (`NewDimension`) по ГОСТ/СПДС и компактная маркировка |
+| [`references/diagnostics-audit-visibility.md`](./references/diagnostics-audit-visibility.md) | Диагностика и аудит ИОС: 10-шаговая проверка расхода систем (вкл. Revit 2024+), имя и разделение систем, 8 причин пропажи элементов в спецификациях, суммирование гнутых участков (`null` vs `""`), вырезаемость категорий и 8 причин прозрачности в 3D |
